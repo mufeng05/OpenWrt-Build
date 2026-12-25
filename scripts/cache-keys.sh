@@ -15,15 +15,17 @@ hash_files() {
 
 # 先赋值再使用，读取失败时 set -e 才能生效
 tools_enabled=$(make -s val.tools_enabled)
+# 旧版 OpenWrt 没有这个变量（stderr 会提示 undefined），取到空字符串即可
+tools_config=$(make -s val.tools_config 2>/dev/null)
 toolchain_dir=$(make -s val.TOOLCHAIN_DIR)
 if [ -z "$tools_enabled" ] || [ -z "$toolchain_dir" ]; then
   echo "无法读取 OpenWrt 的构建变量，请先运行 scripts/prepare-tree.sh" >&2
   exit 1
 fi
 
-# tools：tools/ 目录的内容，加上按配置启用的工具集合（OpenWrt 也把它编码在 stamp 文件名里）
+# tools：tools/ 目录的内容，加上按配置启用的工具集合和构建选项（OpenWrt 也把它们编码在 stamp 文件名里）
 tools_files=$(find tools -type f ! -path '*/.*' -print0 | hash_files)
-tools_set=$(echo "$tools_enabled" | md5sum | cut -c1-8)
+tools_set=$(echo "$tools_enabled$tools_config" | md5sum | cut -c1-8)
 echo "tools=tools-$tools_files-$tools_set"
 
 # 工具链：toolchain/ 目录的内容、目标平台、内核大版本、工具链选项，以及产品对内核补丁的改动
